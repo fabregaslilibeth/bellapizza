@@ -33,6 +33,12 @@
   outline-offset: 2px;
 }
 
+.scroll,
+.cartList {
+  scrollbar-width: thin;
+  scrollbar-color: #d3b784 transparent;
+}
+
 .layer button:disabled {
   opacity: 0.5;
   cursor: default;

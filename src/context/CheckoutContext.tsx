@@ -188,7 +188,6 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
 
   // Save payment methods to localStorage
   useEffect(() => {
-    console.log(paymentMethods.length, 'saving to local storage');
     if (paymentMethods.length > 0) {
       saveToLocalStorage('paymentMethods', paymentMethods); 
     }
@@ -226,7 +225,6 @@ export function CheckoutProvider({ children }: { children: ReactNode }) {
   };
 
   const canProceedToNextStep = (): boolean => {
-    console.log(currentStep, 'current step');
     switch (currentStep) {
       case 0: // Payment step
         const hasDefaultPaymentMethod = paymentMethods.some(method => method.default);

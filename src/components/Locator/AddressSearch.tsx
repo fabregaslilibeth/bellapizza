@@ -19,10 +19,12 @@ export default function AddressSearch() {
 
   const found = useMemo(() => {
     if (!term) return [];
-    // Names that start with what was typed come first.
-    const starts = ALL.filter((p) => p.municipality.startsWith(term));
-    const contains = ALL.filter((p) => p.municipality.includes(term) && !p.municipality.startsWith(term));
-    return [...starts, ...contains].slice(0, 6);
+    // Many towns share a name, so "san miguel bohol" has to work. Names that start with the first word come first.
+    const words = term.split(/[\s,]+/).filter(Boolean);
+    const rank = (p: Place) => (p.municipality.startsWith(term) ? 0 : p.municipality.startsWith(words[0]) ? 1 : 2);
+    return ALL.filter((p) => words.every((w) => `${p.municipality} ${p.province}`.includes(w)))
+      .sort((a, b) => rank(a) - rank(b))
+      .slice(0, 8);
   }, [term]);
 
   return (
@@ -36,7 +38,7 @@ export default function AddressSearch() {
           id="address-input"
           type="text"
           autoComplete="off"
-          placeholder="City or municipality"
+          placeholder="City or town, province"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
