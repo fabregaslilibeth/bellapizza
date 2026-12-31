@@ -26,13 +26,13 @@ const Locator = () => {
 
   return (
     <AnimatePresence>
-      <motion.div 
+      <motion.div key="backdrop" 
         initial={{ opacity: 0 }}
         animate={{ opacity: 0.6 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.3 }}
       />
-      <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center" onClick={() => setIsLocatorOpen(false)} >
+      <div key="dialog" className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center" onClick={() => setIsLocatorOpen(false)} >
         <motion.div 
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}

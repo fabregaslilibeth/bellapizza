@@ -30,18 +30,39 @@ NEXT_PUBLIC_FIREBASE_APP_ID=your_app_id
 
 ## 4. Firestore Security Rules
 
-Update your Firestore security rules to allow read/write access to the carts collection:
+This Firebase project is shared with other sites. Do not replace the existing rules: paste this block inside
+`match /databases/{database}/documents { ... }`, next to what is already there, then publish.
 
 ```javascript
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /carts/{cartId} {
-      allow read, write: if true; // For development - make more restrictive for production
-    }
-  }
+// ---- Bella Pizza ----
+function bellaAdmin() {
+  return request.auth != null
+    && request.auth.token.email_verified == true
+    && request.auth.token.email == 'fabregaslilibeth@gmail.com';
 }
+function bellaOwner(uid) {
+  return request.auth != null && request.auth.uid == uid;
+}
+match /users/{uid} {
+  allow read: if bellaOwner(uid) || bellaAdmin();
+  // Only the admin can hold isAdmin: true
+  allow create, update: if bellaAdmin()
+    || (bellaOwner(uid) && request.resource.data.get('isAdmin', false) == false);
+}
+match /carts/{cartId} {
+  allow get, create, update: if request.auth != null;
+}
+match /orders/{orderId} {
+  allow read: if bellaAdmin()
+    || (request.auth != null && resource.data.userId == request.auth.uid);
+  allow create: if request.resource.data.get('userId', null) == null
+    || (request.auth != null && request.resource.data.userId == request.auth.uid);
+  allow update: if bellaAdmin();
+}
+// ---- end Bella Pizza ----
 ```
+
+Guests can place orders but cannot read them back: order lookup by email would expose other people's orders.
 
 ## 5. Features Implemented
 

@@ -1,6 +1,7 @@
 import { 
   doc, 
   getDoc, 
+  setDoc,
   updateDoc, 
   Timestamp,
   arrayUnion
@@ -40,7 +41,7 @@ export const getUserProfile = async (userId: string) => {
       ...userData
     };
   } catch (error) {
-    console.error('Error getting user profile:', error);
+    console.warn('Could not load user profile:', error);
     throw error;
   }
 };
@@ -217,10 +218,7 @@ export const updateUserPreferences = async (
 ): Promise<void> => {
   try {
     const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-      preferences,
-      updatedAt: Timestamp.now(),
-    });
+    await setDoc(userRef, { preferences, updatedAt: Timestamp.now() }, { merge: true });
   } catch (error) {
     console.error('Error updating user preferences:', error);
     throw error;
@@ -243,10 +241,7 @@ export const updateUserProfile = async (
 ): Promise<void> => {
   try {
     const userRef = doc(db, 'users', userId);
-    await updateDoc(userRef, {
-      ...profileData,
-      updatedAt: Timestamp.now(),
-    });
+    await setDoc(userRef, { ...profileData, updatedAt: Timestamp.now() }, { merge: true });
   } catch (error) {
     console.error('Error updating user profile:', error);
     throw error;

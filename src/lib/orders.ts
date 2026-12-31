@@ -229,14 +229,16 @@ export const getUserOrders = async (userId: string): Promise<Order[]> => {
     const ordersRef = collection(db, 'orders');
     const q = query(
       ordersRef, 
-      where('userId', '==', userId),
-      orderBy('createdAt', 'desc')
+      where('userId', '==', userId)
     );
     const querySnapshot = await getDocs(q);
     
-    return querySnapshot.docs.map(convertFirestoreToOrder);
+    // Sorted here because where + orderBy would need a composite index in Firestore.
+    return querySnapshot.docs
+      .map(convertFirestoreToOrder)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   } catch (error) {
-    console.error('Error getting user orders:', error);
+    console.warn('Could not load user orders:', error);
     throw new Error('Failed to get user orders');
   }
 };

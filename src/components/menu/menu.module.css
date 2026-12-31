@@ -1,0 +1,464 @@
+.page {
+  --cream: #fff6e6;
+  --ink: #24100a;
+  --soft: #6d5146;
+  --tomato: #c4281a;
+  --cheddar: #fbb829;
+  --basil: #4a6b2a;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* each card can override these two */
+  --card: #fbe8c2;
+  --on-card: var(--ink);
+
+  min-height: 100vh;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--f-text), sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.page button {
+  cursor: pointer;
+}
+
+.page :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 36px clamp(16px, 4vw, 40px) 180px;
+}
+
+/* ---------- heading and filters ---------- */
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-bottom: 28px;
+}
+
+.head h1 {
+  font-family: var(--f-display), sans-serif;
+  font-variation-settings: "wdth" 84, "wght" 900;
+  font-size: clamp(44px, 6vw, 76px);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.filters {
+  display: flex;
+  gap: 4px;
+  max-width: calc(100% + 32px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filters button {
+  position: relative;
+  flex: none;
+  padding: 10px 18px;
+  border-radius: 99px;
+  font-weight: 600;
+  transition: color 0.25s, background 0.2s;
+}
+
+.filters button:focus-visible {
+  outline-offset: -3px;
+}
+
+.filters button:not([aria-pressed="true"]):hover {
+  background: #fbe8c2;
+}
+
+.filters button[aria-pressed="true"] {
+  color: var(--cream);
+}
+
+.filters i {
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: var(--tomato);
+}
+
+.filters span {
+  position: relative;
+}
+
+/* ---------- grid ---------- */
+
+.grid {
+  display: grid;
+  gap: 24px;
+}
+
+.wide {
+  grid-template-columns: 1fr 1fr;
+}
+
+.small {
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+}
+
+.grid > * {
+  animation: arrive 0.45s var(--ease) backwards;
+}
+
+.grid > :nth-child(2) {
+  animation-delay: 0.05s;
+}
+
+.grid > :nth-child(3) {
+  animation-delay: 0.1s;
+}
+
+.grid > :nth-child(n + 4) {
+  animation-delay: 0.15s;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+/* ---------- shared card parts ---------- */
+
+.deal,
+.item,
+.smallCard {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--card);
+  color: var(--on-card);
+}
+
+.deal h2,
+.item h2 {
+  font-family: var(--f-display), sans-serif;
+  font-variation-settings: "wdth" 80, "wght" 850;
+  font-size: clamp(24px, 2.3vw, 30px);
+  line-height: 1.04;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-top: auto;
+}
+
+.price {
+  font-family: var(--f-text), sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.price del {
+  margin-left: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.tag {
+  padding: 2px 11px;
+  border-radius: 99px;
+  background: var(--cheddar);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.add {
+  min-width: 126px;
+  margin-left: auto;
+  padding: 12px 20px;
+  border-radius: 99px;
+  background: var(--on-card);
+  color: var(--card);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background 0.25s, color 0.25s, scale 0.2s;
+}
+
+.add:hover {
+  scale: 1.04;
+}
+
+.add:active {
+  scale: 0.96;
+}
+
+.page .add[data-added="true"] {
+  background: var(--basil);
+  color: #fff;
+}
+
+/* ---------- deals and wings ---------- */
+
+.deal {
+  display: flex;
+  flex-direction: column;
+}
+
+.banner {
+  overflow: hidden;
+  aspect-ratio: 674 / 240;
+}
+
+.banner img,
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  transition: scale 0.6s var(--ease), rotate 0.8s var(--ease);
+}
+
+.deal:hover .banner img,
+.item:not(.hasCutout):hover .photo img,
+.smallCard:hover .photo img {
+  scale: 1.04;
+}
+
+.dealBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 24px 26px;
+}
+
+.dealBody p {
+  margin: 8px 0 20px;
+  color: var(--soft);
+}
+
+/* ---------- pizza and pasta ---------- */
+
+.item {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  min-height: 300px;
+}
+
+.photo {
+  position: relative;
+  overflow: hidden;
+}
+
+.item .photo img {
+  position: absolute;
+  inset: 0;
+}
+
+/* the pizza is bigger than its corner, so the card's edge slices it */
+.hasCutout .photo {
+  overflow: visible;
+}
+
+.hasCutout .photo img {
+  inset: 50% 26px auto auto;
+  width: 330px;
+  height: 330px;
+  translate: 0 -50%;
+  filter: drop-shadow(0 8px 14px rgb(36 16 10 / 0.32));
+}
+
+.hasCutout:hover .photo img {
+  rotate: 30deg;
+}
+
+.itemBody {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 26px 24px 24px 22px;
+}
+
+.hasCutout .itemBody {
+  padding-left: 0;
+}
+
+.itemBody p {
+  display: -webkit-box;
+  margin: 8px 0 14px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+
+.sizes legend {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.sizes label {
+  position: relative;
+}
+
+.sizes input {
+  position: absolute;
+  opacity: 0;
+}
+
+.sizes span {
+  display: block;
+  padding: 6px 12px;
+  border-radius: 99px;
+  box-shadow: inset 0 0 0 1.5px var(--on-card);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.sizes small {
+  font-size: 13px;
+}
+
+.sizes input:checked + span {
+  background: var(--on-card);
+  color: var(--card);
+}
+
+.sizes input:focus-visible + span {
+  outline: 3px solid var(--on-card);
+  outline-offset: 2px;
+}
+
+/* ---------- melts, sides, drinks ---------- */
+
+.smallCard {
+  display: flex;
+  flex-direction: column;
+}
+
+.smallCard .photo {
+  aspect-ratio: 3 / 2;
+}
+
+.smallCard h2 {
+  padding: 18px 20px 16px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.smallCard .buy {
+  padding: 0 18px 18px 20px;
+}
+
+.smallCard .price {
+  font-size: 22px;
+}
+
+.smallCard .add {
+  min-width: 84px;
+  padding: 10px 18px;
+}
+
+/* ---------- smaller screens ---------- */
+
+@media (max-width: 1100px) {
+  .item {
+    grid-template-columns: 34% 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .wide {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .wrap {
+    padding-top: 24px;
+  }
+
+  .grid {
+    gap: 16px;
+  }
+
+  .small {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .smallCard h2 {
+    padding: 14px 14px 12px;
+    font-size: 16px;
+  }
+
+  .smallCard .buy {
+    padding: 0 14px 14px;
+  }
+
+  .smallCard .add {
+    width: 100%;
+  }
+
+  .dealBody {
+    padding: 20px;
+  }
+
+  .item:not(.hasCutout) {
+    grid-template-columns: 1fr;
+  }
+
+  .item:not(.hasCutout) .photo {
+    aspect-ratio: 16 / 9;
+  }
+
+  .item:not(.hasCutout) .itemBody {
+    padding: 20px;
+  }
+
+  .hasCutout {
+    grid-template-columns: 27% 1fr;
+  }
+
+  .hasCutout .photo img {
+    right: 16px;
+    width: 280px;
+    height: 280px;
+  }
+
+  .hasCutout .itemBody {
+    padding: 22px 18px 20px 0;
+  }
+
+  .hasCutout .add {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page * {
+    transition-duration: 0.01ms !important;
+    animation: none !important;
+  }
+}

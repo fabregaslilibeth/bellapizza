@@ -180,7 +180,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setLoading(false);
       },
       (error: Error) => {
-        console.error('Error listening to cart:', error);
+        console.warn('Could not load the saved cart:', error);
+        // Keep the shop usable: carry on with the cart stored on this device.
+        setCart((current) => current ?? getLocalStorageCart() ?? {
+          id: cartId,
+          items: [],
+          total: 0,
+          itemCount: 0,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        });
         setLoading(false);
       }
     );

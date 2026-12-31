@@ -93,6 +93,8 @@ const CartDisplay: React.FC = () => {
                         <Image 
                           src={item.image} 
                           alt={item.name} 
+                          width={64}
+                          height={64}
                           className="w-16 h-16 object-cover rounded-lg"
                         />
                         <div className="flex-1 min-w-0">

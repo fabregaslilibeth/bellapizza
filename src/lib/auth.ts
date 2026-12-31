@@ -100,7 +100,7 @@ export const checkIfUserIsAdmin = async (user: User): Promise<boolean> => {
     console.log('Final admin status:', isAdmin);
     return isAdmin;
   } catch (error) {
-    console.error('Error checking admin status:', error);
+    console.warn('Could not check admin status:', error);
     return false;
   }
 };
