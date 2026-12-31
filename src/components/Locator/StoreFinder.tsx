@@ -1,7 +1,11 @@
 'use client';
 
+import { useState } from 'react';
+import { MdMyLocation } from 'react-icons/md';
 import stores from '@/data/stores.json';
 import { useOrderPreference } from '@/context/OrderPreferenceContext';
+import ui from '@/components/profile/profile.module.css';
+import s from '@/components/shell/shell.module.css';
 
 // Haversine formula to calculate distance between two points
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -16,64 +20,63 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
   return R * c;
 }
 
-export default function StoreFinder({ }) {
+const RADIUS_KM = 8;
+
+export default function StoreFinder() {
   const { setNearestStores, setIsNearestStoresVisible } = useOrderPreference();
+  const [searching, setSearching] = useState(false);
+  const [problem, setProblem] = useState('');
 
-  const handleFindStore = () => {
-    if ("geolocation" in navigator) {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          try {
-            // Filter stores with valid coordinates and calculate distances
-            const storesWithDistance = stores
-              .filter(store => store.latitude && store.longitude)
-              .map(store => ({
-                name: store.name || store.store || 'Unknown Store',
-                hours: store.hours,
-                phone: store.phone || (store.numbers ? store.numbers[0] : 'N/A'),
-                services: store.services,
-                latitude: store.latitude!,
-                longitude: store.longitude!,
-                distance: calculateDistance(
-                  latitude,
-                  longitude,
-                  store.latitude!,
-                  store.longitude!
-                )
-              }))
-              .filter(store => store.distance <= 8) // Only show stores within 8km
-              .sort((a, b) => a.distance - b.distance)
-              .slice(0, 5);
+  const stop = (message: string) => {
+    setProblem(message);
+    setSearching(false);
+  };
 
-            setNearestStores(storesWithDistance);
-          } catch (error) {
-            console.error("Error processing stores:", error);
-          } finally {
-            setIsNearestStoresVisible(true);
-          }
-        },
-        (error) => {
-          console.error("Error getting location:", error);
-        }
-      );
-    } else {
-      console.error("Geolocation is not supported by your browser");
+  const findStores = () => {
+    if (!('geolocation' in navigator)) {
+      return stop('This browser can’t share your location. Search for your town instead.');
     }
+    setProblem('');
+    setSearching(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const nearby = stores
+          .filter((store) => store.latitude && store.longitude)
+          .map((store) => ({
+            name: store.name || store.store || 'Unknown Store',
+            hours: store.hours,
+            phone: store.phone || (store.numbers ? store.numbers[0] : 'N/A'),
+            services: store.services,
+            latitude: store.latitude!,
+            longitude: store.longitude!,
+            distance: calculateDistance(coords.latitude, coords.longitude, store.latitude!, store.longitude!),
+          }))
+          .filter((store) => store.distance <= RADIUS_KM)
+          .sort((a, b) => a.distance - b.distance)
+          .slice(0, 5);
+        if (!nearby.length) {
+          return stop(`There’s no store within ${RADIUS_KM} km of you. Search for a town instead.`);
+        }
+        setNearestStores(nearby);
+        setIsNearestStoresVisible(true);
+        setSearching(false);
+      },
+      () => stop('We couldn’t get your location. Allow it in your browser, or search for your town.'),
+      { timeout: 10000 },
+    );
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div 
-        className="flex items-center mt-4 gap-2 cursor-pointer text-green-600"
-        onClick={handleFindStore}
-      >
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className={`w-5 h-5`}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
-        </svg>
-        Find the nearest stores
-      </div>
+    <div className={s.nearby}>
+      <button type="button" className={`${ui.outline} ${s.big}`} onClick={findStores} disabled={searching}>
+        <MdMyLocation aria-hidden />
+        {searching ? 'Looking for stores' : 'Find stores near me'}
+      </button>
+      {problem && (
+        <p className={s.warn} role="alert">
+          {problem}
+        </p>
+      )}
     </div>
   );
-} 
+}

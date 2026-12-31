@@ -1,108 +1,73 @@
 "use client";
 
-import React, { useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useCheckout } from '@/context/CheckoutContext';
-import { useCart } from '@/context/CartContext';
-import PaymentStep from './PaymentStep';
-import AddressStep from './AddressStep';
-import ConfirmStep from './ConfirmStep';
-import CheckoutHeader from './CheckoutHeader';
+import { useEffect, useState } from "react";
+import { useCheckout } from "@/context/CheckoutContext";
+import { useCart } from "@/context/CartContext";
+import Sheet from "@/components/shell/Sheet";
+import type { Order } from "@/types";
+import AddressStep from "./AddressStep";
+import CheckoutHeader from "./CheckoutHeader";
+import ConfirmStep from "./ConfirmStep";
+import OrderPlaced from "./OrderPlaced";
+import PaymentStep from "./PaymentStep";
 
-const CheckoutModal: React.FC = () => {
-  const { 
-    isCheckoutOpen, 
-    setIsCheckoutOpen, 
-    currentStep, 
+const STEPS = [PaymentStep, AddressStep];
+
+export default function CheckoutModal() {
+  const {
+    isCheckoutOpen,
+    setIsCheckoutOpen,
+    currentStep,
+    setCurrentStep,
     setOrderData,
     calculateSubtotal,
     calculateDeliveryFee,
     calculateTax,
-    calculateTotal
+    calculateTotal,
   } = useCheckout();
-  
   const { cart } = useCart();
+  const [placed, setPlaced] = useState<Order | null>(null);
 
-  // Initialize order data when checkout opens
   useEffect(() => {
-    if (isCheckoutOpen && cart) {
-      const subtotal = calculateSubtotal(cart.items);
-      const deliveryFee = calculateDeliveryFee();
-      const tax = calculateTax(subtotal);
-      const total = calculateTotal(subtotal, deliveryFee);
-
-      setOrderData({
-        items: cart.items,
-        subtotal,
-        deliveryFee,
-        tax,
-        total,
-      });
-    }
+    if (!isCheckoutOpen || !cart) return;
+    const subtotal = calculateSubtotal(cart.items);
+    const deliveryFee = calculateDeliveryFee();
+    setOrderData({
+      items: cart.items,
+      subtotal,
+      deliveryFee,
+      tax: calculateTax(subtotal),
+      total: calculateTotal(subtotal, deliveryFee),
+    });
   }, [isCheckoutOpen, cart, calculateSubtotal, calculateDeliveryFee, calculateTax, calculateTotal, setOrderData]);
 
-  const handleClose = () => {
-    setIsCheckoutOpen(false);
-  };
+  // A finished order must not still be there the next time checkout opens.
+  useEffect(() => {
+    if (!isCheckoutOpen || !placed) return;
+    return () => {
+      setPlaced(null);
+      setCurrentStep(0);
+    };
+  }, [isCheckoutOpen, placed, setCurrentStep]);
 
-  const renderStep = () => {
-    switch (currentStep) {
-      case 0:
-        return <PaymentStep />;
-      case 1:
-        return <AddressStep />;
-      case 2:
-        return <ConfirmStep />;
-    }
-  };
-
-  if (!isCheckoutOpen) {
-    return null;
-  }
+  const close = () => setIsCheckoutOpen(false);
+  const Step = STEPS[currentStep];
 
   return (
-    <>
-      {/* Backdrop */}
-      <AnimatePresence>
-        <motion.div
-          className="fixed inset-0 bg-black/60 z-50"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          onClick={handleClose}
-        />
-      </AnimatePresence>
-
-      {/* Checkout Modal */}
-      <AnimatePresence>
-        <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        >
-          <motion.div
-            className="bg-white rounded-lg shadow-2xl w-full max-w-2xl h-[90vh] flex flex-col overflow-hidden"
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.9, opacity: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header - Fixed */}
-            <CheckoutHeader onClose={handleClose} />
-
-            {/* Content - Scrollable */}
-            <div className="flex-1 overflow-y-auto">
-              <div className="min-h-full">
-                {renderStep()}
-              </div>
-            </div>
-          </motion.div>
-        </motion.div>
-      </AnimatePresence>
-    </>
+    <Sheet
+      open={isCheckoutOpen}
+      onClose={close}
+      title={placed ? "Order placed" : "Checkout"}
+      wide
+      header={placed ? <></> : <CheckoutHeader />}
+    >
+      {placed ? (
+        <OrderPlaced order={placed} onClose={close} />
+      ) : Step ? (
+        <Step key={currentStep} />
+      ) : (
+        <ConfirmStep key={currentStep} onPlaced={setPlaced} />
+      )}
+    </Sheet>
   );
-};
-
-export default CheckoutModal; 
+}

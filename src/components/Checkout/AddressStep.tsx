@@ -1,241 +1,134 @@
 "use client";
 
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
-import { useCheckout } from '@/context/CheckoutContext';
-import { DeliveryAddress } from '@/types';
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import { FiPlus } from "react-icons/fi";
+import { MdLocationOn } from "react-icons/md";
+import { Field } from "@/components/profile/ui";
+import ui from "@/components/profile/profile.module.css";
+import s from "@/components/shell/shell.module.css";
+import { useCheckout } from "@/context/CheckoutContext";
 
-const AddressStep: React.FC = () => {
-  const { 
-    deliveryAddresses, 
-    selectedDeliveryAddress, 
+const BLANK = { name: "", address: "", city: "", province: "", zipCode: "", phone: "", instructions: "" };
+type Key = keyof typeof BLANK;
+
+const REQUIRED: Partial<Record<Key, string>> = {
+  name: "Give this address a name",
+  address: "Enter the street address",
+  city: "Enter the city",
+  phone: "Enter a phone number",
+};
+
+export default function AddressStep() {
+  const {
+    deliveryAddresses,
+    selectedDeliveryAddress,
     setSelectedDeliveryAddress,
     proceedToNextStep,
     goToPreviousStep,
     canProceedToNextStep,
-    addDeliveryAddress
+    addDeliveryAddress,
+    guestInfo,
   } = useCheckout();
 
-  const [showAddAddress, setShowAddAddress] = useState(false);
-  const [newAddress, setNewAddress] = useState({
-    name: '',
-    address: '',
-    city: '',
-    province: '',
-    zipCode: '',
-    phone: '',
-    instructions: '',
+  const blank = { ...BLANK, phone: guestInfo.phone };
+  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState(blank);
+  const [errors, setErrors] = useState<Partial<Record<Key, string>>>({});
+  const none = deliveryAddresses.length === 0;
+
+  const bind = (key: Key) => ({
+    value: form[key],
+    error: errors[key],
+    onChange: (e: ChangeEvent<HTMLInputElement>) => {
+      setForm({ ...form, [key]: e.target.value });
+      setErrors({ ...errors, [key]: undefined });
+    },
   });
 
-  const handleAddressSelect = (address: DeliveryAddress) => {
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const missing = (Object.keys(REQUIRED) as Key[]).filter((k) => !form[k].trim());
+    setErrors(Object.fromEntries(missing.map((k) => [k, REQUIRED[k]])));
+    if (missing.length) return;
+    const address = { id: `address-${Date.now()}`, ...form };
+    addDeliveryAddress(address);
     setSelectedDeliveryAddress(address);
+    setForm(blank);
+    setAdding(false);
   };
 
-  const handleAddAddress = () => {
-    if (newAddress.name && newAddress.address && newAddress.city && newAddress.phone) {
-      const address: DeliveryAddress = {
-        id: `address-${Date.now()}`,
-        name: newAddress.name,
-        address: newAddress.address,
-        city: newAddress.city,
-        province: newAddress.province,
-        zipCode: newAddress.zipCode,
-        phone: newAddress.phone,
-        instructions: newAddress.instructions,
-      };
-      
-      addDeliveryAddress(address);
-      setSelectedDeliveryAddress(address);
-      setShowAddAddress(false);
-      setNewAddress({
-        name: '',
-        address: '',
-        city: '',
-        province: '',
-        zipCode: '',
-        phone: '',
-        instructions: '',
-      });
-    }
-  };
+  const ready = canProceedToNextStep();
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      className="p-6"
-    >
-      <div className="mb-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">Delivery Address</h3>
-        <p className="text-gray-600">Where should we deliver your order?</p>
-      </div>
-
-      {/* Delivery Addresses */}
-      <div className="space-y-3 mb-6">
-        {deliveryAddresses.length > 0 ? (
-          deliveryAddresses.map((address) => (
-            <motion.div
-              key={address.id}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                selectedDeliveryAddress?.id === address?.id
-                  ? 'border-blue-500 bg-blue-50'
-                  : 'border-gray-200 hover:border-gray-300'
-              }`}
-              onClick={() => handleAddressSelect(address)}
-            >
-              <div className="flex items-start space-x-3">
-                <div className="text-2xl">📍</div>
-                <div className="flex-1">
-                  <div className="flex items-center space-x-2 mb-1">
-                    <p className="font-medium text-gray-900">{address?.name}</p>
-                    {address?.isDefault && (
-                      <span className="text-xs bg-blue-100 text-blue-600 px-2 py-1 rounded-full">
-                        Default
-                      </span>
-                    )}
+    <>
+      <div className={s.scroll}>
+        <section className={s.group}>
+          <h3>Where should we bring it?</h3>
+          <div className={s.options} role="radiogroup" aria-label="Delivery address">
+            {deliveryAddresses.map((a) => (
+              <label key={a.id}>
+                <input
+                  type="radio"
+                  name="address"
+                  checked={selectedDeliveryAddress?.id === a.id}
+                  onChange={() => setSelectedDeliveryAddress(a)}
+                />
+                <div>
+                  <MdLocationOn aria-hidden />
+                  <div>
+                    <strong>{a.name}</strong>
+                    <small>{[a.address, a.city, a.province, a.zipCode].filter(Boolean).join(", ")}</small>
+                    <small>{a.phone}</small>
+                    {a.instructions && <small>Note: {a.instructions}</small>}
                   </div>
-                  <p className="text-sm text-gray-600">{address?.address}</p>
-                  <p className="text-sm text-gray-600">
-                    {address?.city}, {address?.province} {address?.zipCode}
-                  </p>
-                  <p className="text-sm text-gray-600">{address?.phone}</p>
-                  {address?.instructions && (
-                    <p className="text-sm text-gray-500 mt-1">
-                      <span className="font-medium">Instructions:</span> {address?.instructions}
-                    </p>
-                  )}
                 </div>
-                {selectedDeliveryAddress?.id === address?.id && (
-                  <div className="w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
-                    <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                  </div>
-                )}
+              </label>
+            ))}
+          </div>
+          {adding || none ? (
+            <form className={s.addBox} onSubmit={submit} noValidate>
+              <div className={ui.form}>
+                <div className={ui.full}>
+                  <Field label="Name this address" placeholder="Home, office" {...bind("name")} />
+                </div>
+                <div className={ui.full}>
+                  <Field label="Street address" autoComplete="street-address" {...bind("address")} />
+                </div>
+                <Field label="City" autoComplete="address-level2" {...bind("city")} />
+                <Field label="Province" autoComplete="address-level1" {...bind("province")} />
+                <Field label="ZIP code" inputMode="numeric" autoComplete="postal-code" {...bind("zipCode")} />
+                <Field label="Phone" type="tel" autoComplete="tel" {...bind("phone")} />
+                <div className={ui.full}>
+                  <Field label="Note for the rider (optional)" placeholder="Gate code, landmark" {...bind("instructions")} />
+                </div>
               </div>
-            </motion.div>
-          ))
-        ) : (
-          <div className="text-center py-8 text-gray-500">
-            <p>No saved addresses</p>
-            <p className="text-sm">Add a delivery address to continue</p>
-          </div>
-        )}
-      </div>
-
-      {/* Add New Address */}
-      {showAddAddress ? (
-        <motion.div
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: 'auto' }}
-          exit={{ opacity: 0, height: 0 }}
-          className="p-4 border border-gray-200 rounded-lg mb-6"
-        >
-          <h4 className="font-medium text-gray-900 mb-3">Add New Address</h4>
-          <div className="space-y-3">
-            <input
-              type="text"
-              placeholder="Address Name (e.g., Home, Office) *"
-              className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
-              value={newAddress.name}
-              onChange={(e) => setNewAddress({ ...newAddress, name: e.target.value })}
-            />
-            <input
-              type="text"
-              placeholder="Street Address *"
-              className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
-              value={newAddress.address}
-              onChange={(e) => setNewAddress({ ...newAddress, address: e.target.value })}
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                type="text"
-                placeholder="City *"
-                className="p-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
-                value={newAddress.city}
-                onChange={(e) => setNewAddress({ ...newAddress, city: e.target.value })}
-              />
-              <input
-                type="text"
-                placeholder="Province"
-                className="p-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
-                value={newAddress.province}
-                onChange={(e) => setNewAddress({ ...newAddress, province: e.target.value })}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                type="text"
-                placeholder="ZIP Code"
-                className="p-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
-                value={newAddress.zipCode}
-                onChange={(e) => setNewAddress({ ...newAddress, zipCode: e.target.value })}
-              />
-              <input
-                type="tel"
-                placeholder="Phone Number *"
-                className="p-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
-                value={newAddress.phone}
-                onChange={(e) => setNewAddress({ ...newAddress, phone: e.target.value })}
-              />
-            </div>
-            <textarea
-              placeholder="Delivery Instructions (optional)"
-              className="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
-              rows={3}
-              value={newAddress.instructions}
-              onChange={(e) => setNewAddress({ ...newAddress, instructions: e.target.value })}
-            />
-          </div>
-          <div className="flex space-x-2 mt-3">
-            <button
-              onClick={handleAddAddress}
-              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
-            >
-              Add Address asd
+              <footer>
+                {!none && (
+                  <button type="button" className={ui.quiet} onClick={() => setAdding(false)}>
+                    Cancel
+                  </button>
+                )}
+                <button type="submit" className={ui.primary}>
+                  Save address
+                </button>
+              </footer>
+            </form>
+          ) : (
+            <button type="button" className={`${ui.outline} ${s.addToggle}`} onClick={() => setAdding(true)}>
+              <FiPlus aria-hidden /> Add an address
             </button>
-            <button
-              onClick={() => setShowAddAddress(false)}
-              className="px-4 py-2 border border-gray-300 text-gray-700 rounded hover:bg-gray-50 transition-colors"
-            >
-              Cancel
-            </button>
-          </div>
-        </motion.div>
-      ) : (
-        <button
-          onClick={() => setShowAddAddress(true)}
-          className="w-full p-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-500 hover:border-gray-400 hover:text-gray-700 transition-colors mb-6"
-        >
-          + Add New Address
-        </button>
-      )}
-
-      {/* Navigation */}
-      <div className="flex justify-between mt-6">
-        <button
-          onClick={goToPreviousStep}
-          className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-        >
-          Back to Payment
-        </button>
-        <button
-          onClick={proceedToNextStep}
-          disabled={!canProceedToNextStep()}
-          className={`px-6 py-2 rounded-lg transition-colors ${
-            canProceedToNextStep()
-              ? 'bg-blue-500 text-white hover:bg-blue-600'
-              : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-          }`}
-        >
-          Continue to Confirm
-        </button>
+          )}
+        </section>
       </div>
-    </motion.div>
+      <footer className={s.foot}>
+        {!ready && <p>{none ? "Save an address to continue." : "Choose an address to continue."}</p>}
+        <button type="button" className={ui.quiet} onClick={goToPreviousStep}>
+          Back
+        </button>
+        <button type="button" className={ui.primary} onClick={proceedToNextStep} disabled={!ready}>
+          Next: confirm
+        </button>
+      </footer>
+    </>
   );
-};
-
-export default AddressStep; 
+}

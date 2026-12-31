@@ -169,9 +169,9 @@ export default function HalfAndHalf({
         <div style={{ color: b.ink }}>
           {!authLoading &&
             (isLoggedIn ? (
-              <ProfileIcon size="sm" />
+              <ProfileIcon />
             ) : (
-              <EmailLoginButton variant="ghost" size="sm" className={s.login}>
+              <EmailLoginButton className={s.login}>
                 Log in
               </EmailLoginButton>
             ))}

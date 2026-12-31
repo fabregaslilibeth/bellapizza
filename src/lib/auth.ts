@@ -37,11 +37,6 @@ export const signInWithGoogle = async (): Promise<User | null> => {
   } catch (error: unknown) {
     console.error('Error signing in with Google:', error);
     
-    // If Google auth is not enabled, show a helpful message
-    if (error && typeof error === 'object' && 'code' in error && error.code === 'auth/operation-not-allowed') {
-      alert('Google authentication is not enabled. Please enable it in Firebase Console or contact the administrator.');
-    }
-    
     throw error;
   }
 };

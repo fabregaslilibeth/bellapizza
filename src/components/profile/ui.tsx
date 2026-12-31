@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { FiX } from "react-icons/fi";
+import { useModal } from "@/components/shell/useModal";
 import s from "./profile.module.css";
 
 export const EASE = [0.2, 0.8, 0.2, 1] as const;
@@ -64,39 +65,7 @@ export function Dialog({
   children: ReactNode;
 }) {
   const id = useId();
-  const panel = useRef<HTMLDivElement>(null);
-  const close = useRef(onClose);
-  useEffect(() => {
-    close.current = onClose;
-  });
-
-  useEffect(() => {
-    if (!open) return;
-    const opener = document.activeElement as HTMLElement | null;
-    (panel.current?.querySelector<HTMLElement>("input") ?? panel.current?.querySelector("button"))?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close.current();
-      if (e.key !== "Tab" || !panel.current) return;
-      // Keep Tab inside the dialog.
-      const items = panel.current.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled)");
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-      opener?.focus();
-    };
-  }, [open]);
+  const panel = useModal(open, onClose, true);
 
   return (
     <AnimatePresence>
@@ -111,6 +80,7 @@ export function Dialog({
         >
           <motion.div
             ref={panel}
+            tabIndex={-1}
             className={s.dialog}
             role="dialog"
             aria-modal="true"

@@ -13,7 +13,7 @@ interface AddPaymentMethodModalProps {
   existingPaymentMethods: PaymentMethod[];
 }
 
-const BLANK = {
+export const BLANK = {
   type: "card" as PaymentMethod["type"],
   cardNumber: "",
   cardHolder: "",
@@ -23,18 +23,18 @@ const BLANK = {
   isDefault: false,
 };
 
-type TextKey = Exclude<keyof typeof BLANK, "type" | "isDefault">;
-type Errors = Partial<Record<TextKey | "form", string>>;
+export type TextKey = Exclude<keyof typeof BLANK, "type" | "isDefault">;
+export type Errors = Partial<Record<TextKey | "form", string>>;
 
-const digits = (v: string) => v.replace(/\D/g, "");
+export const digits = (v: string) => v.replace(/\D/g, "");
 
-const FORMAT: Partial<Record<TextKey, (v: string) => string>> = {
+export const FORMAT: Partial<Record<TextKey, (v: string) => string>> = {
   cardNumber: (v) => digits(v).slice(0, 16).replace(/(\d{4})(?=\d)/g, "$1 "),
   expiryDate: (v) => digits(v).slice(0, 4).replace(/^(\d{2})(\d)/, "$1/$2"),
   cvv: (v) => digits(v).slice(0, 4),
 };
 
-function validate(f: typeof BLANK): Errors {
+export function validate(f: typeof BLANK): Errors {
   const e: Errors = {};
   if (f.type === "paypal") {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) e.email = "Enter a valid email address";
