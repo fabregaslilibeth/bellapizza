@@ -1104,6 +1104,7 @@
 }
 
 .placedHead ~ .close {
+  background: var(--ink);
   color: var(--cream);
 }
 
